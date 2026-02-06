@@ -332,13 +332,35 @@ def clean_agent_tags(text):
     cleaned = re.sub(r'<tool>[^<]*</tool>', '', cleaned)
     cleaned = re.sub(r'<agent>[^<]*</agent>', '', cleaned)
 
-    # Convert markdown headings to bold text instead of headers
-    # Replace ### heading with **heading** (bold)
-    cleaned = re.sub(r'^#{1,6}\s*(\d+\.)', r'**\1**', cleaned, flags=re.MULTILINE)
-    # Replace standalone ### markers
-    cleaned = re.sub(r'#{3,}\s*', '', cleaned)
+    # Remove ALL markdown heading markers (# ## ### #### etc.)
+    cleaned = re.sub(r'^#{1,6}\s+', '', cleaned, flags=re.MULTILINE)
+    cleaned = re.sub(r'\s#{1,6}\s+', ' ', cleaned)
+    cleaned = re.sub(r'#{2,}', '', cleaned)
+
+    # Clean up broken image markdown syntax like ![Name] or ![
+    cleaned = re.sub(r'!\[[^\]]*\]\s*', '', cleaned)
+    cleaned = re.sub(r'!\[', '', cleaned)
+
+    # Clean up extra whitespace
+    cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+    cleaned = re.sub(r'  +', ' ', cleaned)
 
     return cleaned
+
+
+def escape_markdown_chars(text):
+    """
+    Escape special markdown/LaTeX characters to prevent formatting issues.
+    """
+    # Escape backslashes first
+    text = text.replace('\\', '\\\\')
+    # Escape dollar signs (LaTeX math)
+    text = text.replace('$', '&#36;')
+    # Escape asterisks (markdown bold/italic)
+    text = text.replace('*', '&#42;')
+    # Escape underscores (markdown italic)
+    text = text.replace('_', '&#95;')
+    return text
 
 
 def extract_and_render_content(text):
@@ -467,7 +489,9 @@ def render_message_with_images(message_content):
             all_image_urls.extend(image_urls)
 
             if cleaned_text:
-                st.markdown(cleaned_text)
+                # Escape special characters to prevent LaTeX/markdown rendering issues
+                safe_text = escape_markdown_chars(cleaned_text)
+                st.markdown(safe_text, unsafe_allow_html=True)
 
     # Display any standalone images that weren't in tables
     if all_image_urls:
