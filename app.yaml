@@ -1,0 +1,18 @@
+command:
+  - streamlit
+  - run
+  - app.py
+  - --server.port
+  - "8000"
+  - --server.address
+  - "0.0.0.0"
+  - --server.headless
+  - "true"
+  - --browser.gatherUsageStats
+  - "false"
+
+env:
+  - name: DATABRICKS_TOKEN
+    value: "${DATABRICKS_TOKEN}"  # Set this before deploying or use secrets
+  - name: DATABRICKS_BASE_URL
+    value: "https://e2-demo-field-eng.cloud.databricks.com/serving-endpoints"
